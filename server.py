@@ -445,6 +445,12 @@ async def hf_bots():
     return {"bots": hf.public()}
 
 
+@app.get("/api/hf/credits")
+async def hf_credits():
+    load_dotenv(override=True)
+    return {"state": await asyncio.get_event_loop().run_in_executor(None, hf.credits)}
+
+
 @app.post("/api/hf/reply")
 async def hf_reply(req: HfRequest):
     """One reply from a Hugging Face chatbot to the conversation so far."""

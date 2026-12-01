@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <aside class="sidebar" id="sidebar">
@@ -150,6 +150,14 @@
       </aside>
       <section class="native-chat bots-chat">
         <header class="chat-head" id="bots-head"></header>
+        <div class="bots-notice" id="bots-notice" role="status" hidden>
+          <span id="bots-notice-text"></span>
+          <div class="bots-notice-actions">
+            <a class="btn" id="bots-pay" href="https://huggingface.co/settings/billing" target="_blank" rel="noopener noreferrer">Add credits ↗</a>
+            <a class="btn ghost" id="bots-pricing" href="https://huggingface.co/pricing" target="_blank" rel="noopener noreferrer">View pricing ↗</a>
+            <button type="button" class="btn ghost" id="bots-recheck">Check again</button>
+          </div>
+        </div>
         <div class="bots-info" id="bots-info"></div>
         <details class="bots-preview" id="bots-preview" hidden>
           <summary>Show the chatbot's website here</summary>
@@ -200,6 +208,6 @@
   </dialog>
 
   <script src="app.js?v=19"></script>
-  <script src="bots.js?v=1"></script>
+  <script src="bots.js?v=4"></script>
 </body>
 </html>

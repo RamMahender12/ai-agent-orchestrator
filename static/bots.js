@@ -2,9 +2,9 @@
 // Uses $, esc, md, api, avatar, SEND, dots from app.js.
 (() => {
   const TIDIO = {
-    id: "tidio", tidio: true, name: "Tidio website bot", tagline: "Your Tidio widget", maker: "Tidio",
+    id: "tidio", tidio: true, name: "Tidio website bot", tagline: "Answers your website visitors", maker: "Tidio",
     source: "Tidio live chat widget", website: "https://www.tidio.com/", free: true, cost: "Your Tidio plan",
-    about: "The chat widget installed with your Tidio script. Replies come from your Tidio bot (Lyro or a Flow) or from a person in your Tidio inbox.",
+    about: "Handles questions from visitors to your website through the chat widget installed with your Tidio script. Replies come from your Tidio bot (Lyro or a Flow) or from a person in your Tidio inbox. Try: What are your support hours?",
     memory: "Tidio keeps the conversation. New chat clears only the messages shown here.",
   };
   const QUIET_MS = { tidio: 5000, other: 1000 }; // Tidio bots often answer in several bubbles: wait for a pause
@@ -13,6 +13,16 @@
   let bots = [TIDIO];
   let sel = null;
   let widget = null;
+  let credits = ""; // paid models: "" not checked yet, "checking", then the answer from /api/hf/credits
+  const NOTICE = {
+    checking: "Paid model. Checking your Hugging Face credits…",
+    ok: "Paid model. Messages use your Hugging Face credits.",
+    none: `<strong>Paid model: you don't have enough credits.</strong> Add credits or subscribe to PRO on Hugging Face, then check again. The free chatbots work without credits.`,
+    token: "<strong>Paid model: your Hugging Face token is missing or was refused.</strong> Set HF_TOKEN in the .env file, then check again.",
+    unknown: "Paid model. Your credits could not be checked.",
+  };
+  const paid = (b) => !b.free && !b.tidio;
+  const blocked = (b) => paid(b) && (credits === "none" || credits === "token");
   let widgetHint = "Loading the Tidio widget…";
 
   const byId = (id) => bots.find((b) => b.id === id);
@@ -45,6 +55,13 @@
     return `<div class="msg agent ${m.role === "error" ? "err" : ""}">${avatar({ id: bot.id, title: bot.name }, "sm")}<div class="msg-body">${body}</div></div>`;
   }
 
+  async function checkCredits() {
+    credits = "checking";
+    render();
+    credits = await api("/api/hf/credits").then((r) => r.state, () => "unknown");
+    render();
+  }
+
   // everything about the open chatbot that changes while chatting
   function render() {
     const b = byId(sel);
@@ -60,8 +77,13 @@
       : `<p class="empty-pane">${agent ? `Give Nemotron a goal and it will chat with ${esc(b.name)} until it gets there.` : `Send a message to start chatting with ${esc(b.name)}.`}</p>`)
       + (waiting ? `<div class="msg agent pending">${avatar({ id: b.id, title: b.name }, "sm")}<div class="msg-body">${dots}</div></div>` : "");
     const notReady = b.tidio && !widget;
-    $("manual-send").disabled = s.pending || notReady || (b.tidio && s.running);
-    $("agent-start").disabled = s.running || notReady;
+    $("manual-send").disabled = s.pending || notReady || blocked(b) || (b.tidio && s.running);
+    $("agent-start").disabled = s.running || notReady || blocked(b);
+    $("bots-notice").hidden = !paid(b) || !credits;
+    $("bots-notice").classList.toggle("bad", blocked(b));
+    $("bots-notice-text").innerHTML = NOTICE[credits] || "";
+    $("bots-pay").hidden = $("bots-pricing").hidden = credits !== "none";
+    $("bots-recheck").hidden = credits === "ok" || credits === "checking";
     $("agent-start").hidden = s.running;
     $("agent-stop").hidden = !s.running;
     $("agent-goal").readOnly = $("agent-max").readOnly = s.running;
@@ -79,7 +101,7 @@
       <div><h2>${esc(b.name)}</h2><p class="muted small">${esc(b.tagline)}</p></div>
       <div class="head-actions"><span class="pill ${b.free ? "ok" : "warn"}">${esc(b.cost)}</span>
         <a class="btn" href="${esc(b.website)}" target="_blank" rel="noopener noreferrer">Open website ↗</a></div>`;
-    $("bots-info").innerHTML = `<p class="small">${esc(b.about)}</p>
+    $("bots-info").innerHTML = `<p class="small"><strong>What it does:</strong> ${esc(b.about)}</p>
       <dl>
         <dt>Comes from</dt><dd>${esc(b.source)}</dd>
         <dt>Made by</dt><dd>${esc(b.maker)}</dd>
@@ -106,6 +128,7 @@
     $("agent-goal").value = s.goal;
     $("agent-max").value = s.max;
     render();
+    if (paid(b) && !credits) checkCredits();
   }
 
   const refresh = (id) => id === sel && render();
@@ -202,6 +225,7 @@
   };
 
   $("bots-filter").addEventListener("input", renderList);
+  $("bots-recheck").addEventListener("click", checkCredits);
   $("bots-list").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-bot]");
     if (btn) select(btn.dataset.bot);

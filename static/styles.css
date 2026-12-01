@@ -590,6 +590,13 @@ dialog p { overflow-wrap: anywhere; }
 .bots-chat [hidden] { display: none; }
 .bots-chat > * { flex: none; }
 .bots-chat .head-actions .btn { text-decoration: none; }
+.bots-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 20px; font-size: 0.86rem;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); border-bottom: 1px solid var(--line);
+}
+.bots-notice.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.bots-notice-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bots-notice a.btn { text-decoration: none; }
 .bots-info { display: grid; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .bots-info dl { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 3px 12px; }
 .bots-info dd { margin: 0; font-size: 0.82rem; font-weight: 400; overflow-wrap: anywhere; }
