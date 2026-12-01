@@ -9,7 +9,7 @@
   for = "/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
-    # SAMEORIGIN, not DENY: the Tidio Chat tab frames our own tidio.html
+    # SAMEORIGIN, not DENY: the Chatbots tab frames our own tidio.html
     X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
 

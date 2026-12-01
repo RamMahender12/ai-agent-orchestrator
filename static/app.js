@@ -526,7 +526,7 @@ const href = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 const out = (u) => (href(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>` : "Not listed");
 const regError = (err) => { $("reg-error").textContent = err ? err.message : ""; $("reg-error").hidden = !err; };
 
-const TABS = ["main", "native", "registry", "metrics", "sites", "tidio", "hf"];
+const TABS = ["main", "native", "registry", "metrics", "sites", "bots"];
 const setNav = (open) => {
   document.body.classList.toggle("nav-open", open);
   $("nav-toggle").setAttribute("aria-expanded", String(open));
@@ -544,8 +544,6 @@ function showTab(name) {
   else if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
   if (name === "registry" && !$("reg-cat").options.length) loadRegistryCategories();
   if (name === "native" && !$("native-list").children.length) loadNative();
-  // loaded on first visit, so the widget only appears (and counts a visitor) when someone opens the tab
-  if (name === "tidio" && !$("tidio-frame").getAttribute("src")) $("tidio-frame").src = "tidio.html";
 }
 for (const t of TABS) $(`tab-btn-${t}`).addEventListener("click", () => showTab(t));
 if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
@@ -928,126 +926,3 @@ $("picked").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-unpick]");
   if (btn) setPicked(picked.filter((p) => p.id !== btn.dataset.unpick));
 });
-
-// Nemotron vs. another chatbot (Tidio and Hugging Face tabs). Each tab supplies send(); replies come back through receive().
-function nemotronChat({ id, botName, quietMs, send }) {
-  const el = (part) => $(`${id}-${part}`);
-  const status = (text) => (el("status").textContent = text);
-  const NO_REPLY_MS = 120000;
-  const c = { ready: false, running: false, busy: false, run: 0, sent: 0, max: 6, timer: 0, log: [] };
-
-  function add(role, text) {
-    c.log.push({ role, text: text.slice(0, 4000) });
-    el("log").insertAdjacentHTML("beforeend", role === "agent"
-      ? `<div class="msg me">${esc(text)}</div>`
-      : `<div class="msg agent"><span class="badge badge-c" title="${esc(botName())}">${esc(botName()[0])}</span><div class="msg-body"><div class="md">${md(text)}</div></div></div>`);
-    el("log").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-
-  c.stop = (why) => {
-    c.running = c.busy = false;
-    c.run++;
-    clearTimeout(c.timer);
-    el("start").disabled = !c.ready;
-    el("stop").hidden = true;
-    status(why);
-  };
-
-  async function turn() {
-    if (!c.running || c.busy) return;
-    c.busy = true;
-    const run = c.run;
-    status("Nemotron is writing…");
-    try {
-      const r = await api("/api/visitor/next", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ goal: el("goal").value, history: c.log.slice(-40) }),
-      });
-      if (run !== c.run) return; // stopped while Nemotron was writing
-      if (r.done) return c.stop("Finished: Nemotron has what it needs.");
-      add("agent", r.message);
-      c.sent++;
-      c.busy = false;
-      status(`Waiting for ${botName()} to reply (message ${c.sent} of ${c.max})…`);
-      clearTimeout(c.timer);
-      c.timer = setTimeout(() => c.stop(`Stopped: no reply from ${botName()}.`), NO_REPLY_MS);
-      await send(r.message, c.log.slice(-40), (text) => run === c.run && c.receive(text));
-    } catch (err) {
-      if (run === c.run) c.stop(`Stopped: ${err.message}`);
-    }
-  }
-
-  c.receive = (raw) => {
-    const text = String(raw || "").trim();
-    if (!c.running || !text) return;
-    add("bot", text);
-    clearTimeout(c.timer);
-    c.timer = setTimeout(() => (c.sent < c.max ? turn() : c.stop("Finished: message limit reached.")), quietMs);
-  };
-
-  c.setReady = (text) => {
-    c.ready = true;
-    el("start").disabled = c.running;
-    status(text);
-  };
-
-  c.reset = () => {
-    c.log = [];
-    el("log").innerHTML = "";
-  };
-
-  el("form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!c.ready || c.running) return;
-    Object.assign(c, { running: true, busy: false, sent: 0, max: Number(el("max").value) || 6 });
-    c.reset();
-    el("start").disabled = true;
-    el("stop").hidden = false;
-    turn();
-  });
-  el("stop").addEventListener("click", () => c.stop("Stopped."));
-  return c;
-}
-
-// Tidio: the widget in the frame sends Nemotron's message and reports replies. Bots often answer in several bubbles, so wait for a pause.
-let tidioWidget = null;
-const tidioChat = nemotronChat({
-  id: "tidio", botName: () => "Tidio", quietMs: 5000,
-  send: (text) => { tidioWidget.open(); tidioWidget.messageFromVisitor(text); },
-});
-// called by tidio.html once the widget has loaded
-window.tidioReady = (widget) => {
-  tidioWidget = widget;
-  widget.open();
-  widget.on("messageFromOperator", (data) => tidioChat.receive(data?.message));
-  tidioChat.setReady("Connected. Enter a goal and press Start.");
-};
-
-// Hugging Face: the server asks the chosen model, with the whole conversation each time
-const hfName = () => $("hf-bot").selectedOptions[0]?.text || "the chatbot";
-const hfChat = nemotronChat({
-  id: "hf", botName: hfName, quietMs: 1000,
-  send: async (_, history, receive) => {
-    const r = await api("/api/hf/reply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bot: $("hf-bot").value, history }),
-    });
-    receive(r.text);
-  },
-});
-$("hf-bot").addEventListener("change", () => {
-  hfChat.stop(`Ready to talk to ${hfName()}.`);
-  hfChat.reset();
-});
-async function loadHfBots() {
-  try {
-    const { bots } = await api("/api/hf/bots");
-    $("hf-bot").innerHTML = bots.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
-    hfChat.setReady("Enter a goal and press Start.");
-  } catch (err) {
-    $("hf-status").textContent = `Could not load the chatbots: ${err.message}`;
-  }
-}
-loadHfBots();

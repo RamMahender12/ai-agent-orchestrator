@@ -442,7 +442,7 @@ class HfRequest(BaseModel):
 
 @app.get("/api/hf/bots")
 async def hf_bots():
-    return {"bots": hf.BOTS}
+    return {"bots": hf.public()}
 
 
 @app.post("/api/hf/reply")

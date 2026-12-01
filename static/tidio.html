@@ -6,7 +6,7 @@
   <title>Tidio chat</title>
 </head>
 <body>
-  <!-- Own page, so the floating widget stays inside the Tidio tab's frame. app.js drives it through tidioReady(). -->
+  <!-- Own page, so the floating widget stays inside the Chatbots tab's frame. bots.js drives it through tidioReady(). -->
   <script>
     document.addEventListener("tidioChat-ready", () => parent.tidioReady?.(window.tidioChatApi), { once: true });
   </script>

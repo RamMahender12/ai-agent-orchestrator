@@ -10,15 +10,15 @@ URL = "https://router.huggingface.co/v1"
 # ponytail: list lives in code; edit it here to add or swap a chatbot.
 # "space" entries are free community demos: they can be slow or disappear. Model ids: https://router.huggingface.co/v1/models
 BOTS = [
-    {"id": "jdherman94/novapay-chatbot", "name": "NovaPay support bot (free)", "space": "jdherman94-novapay-chatbot", "api": "/chat"},
-    {"id": "niangmariame513/wolof-assistant-demo", "name": "Learning assistant (free)",
+    {"id": "jdherman94/novapay-chatbot", "name": "NovaPay support bot", "about": "Demo customer support assistant for a payments service: transfers, payments and account issues.", "space": "jdherman94-novapay-chatbot", "api": "/chat"},
+    {"id": "niangmariame513/wolof-assistant-demo", "name": "Learning assistant", "about": "Demo assistant for questions about learning and education.",
      "space": "niangmariame513-wolof-assistant-demo", "api": "/generate"},
-    {"id": "openai/gpt-oss-120b", "name": "GPT-OSS 120B"},
-    {"id": "meta-llama/Llama-3.3-70B-Instruct", "name": "Llama 3.3 70B"},
-    {"id": "Qwen/Qwen3.8-27B", "name": "Qwen 3.8 27B"},
-    {"id": "deepseek-ai/DeepSeek-V4.1-Flash", "name": "DeepSeek V4.1 Flash"},
-    {"id": "google/gemma-4-31B-it", "name": "Gemma 4 31B"},
-    {"id": "zai-org/GLM-5.3-Flash", "name": "GLM 5.3 Flash"},
+    {"id": "openai/gpt-oss-120b", "name": "GPT-OSS 120B", "about": "OpenAI's open-weight general chat model."},
+    {"id": "meta-llama/Llama-3.3-70B-Instruct", "name": "Llama 3.3 70B", "about": "Meta's general chat model."},
+    {"id": "Qwen/Qwen3.8-27B", "name": "Qwen 3.8 27B", "about": "General chat model from the Qwen team."},
+    {"id": "deepseek-ai/DeepSeek-V4.1-Flash", "name": "DeepSeek V4.1 Flash", "about": "DeepSeek's fast general chat model."},
+    {"id": "google/gemma-4-31B-it", "name": "Gemma 4 31B", "about": "Google's open general chat model."},
+    {"id": "zai-org/GLM-5.3-Flash", "name": "GLM 5.3 Flash", "about": "Z.ai's fast general chat model."},
 ]
 _SYSTEM = "You are a helpful chatbot. Answer in a few short sentences."
 
@@ -55,8 +55,25 @@ def reply(bot_id: str, history: List[Dict[str, str]]) -> str:
     return text.strip()
 
 
+def public() -> List[Dict[str, Any]]:
+    """Catalog for the UI: each chatbot with where it comes from."""
+    rows = []
+    for b in BOTS:
+        maker, free = b["id"].split("/")[0], "space" in b
+        rows.append({
+            **{k: b[k] for k in ("id", "name", "about")}, "maker": maker, "free": free,
+            "tagline": "Free Hugging Face Space" if free else "Hugging Face model",
+            "source": "Hugging Face Space (community demo)" if free else "Hugging Face Inference Providers",
+            "website": f"https://huggingface.co/{'spaces/' if free else ''}{b['id']}",
+            "preview": f"https://{b['space']}.hf.space" if free else "",
+            "cost": "Free" if free else "Needs HF credits",
+            "memory": "None: each message is answered on its own." if free else "Remembers the last 40 messages of this chat.",
+        })
+    return rows
+
+
 def explain(exc: Exception) -> str:
     if getattr(exc, "status_code", None) == 402:
         return ("Hugging Face needs inference credits for this account. Buy credits or subscribe to PRO at "
-                "https://huggingface.co/settings/billing, or pick a chatbot marked (free).")
+                "https://huggingface.co/settings/billing, or pick a free chatbot.")
     return f"Hugging Face chatbot failed: {exc}"
