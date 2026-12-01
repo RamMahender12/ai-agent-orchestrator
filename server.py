@@ -366,6 +366,8 @@ async def review_site(req: SiteRequest):
         site = await asyncio.get_event_loop().run_in_executor(None, sites.review_site, req.url, req.simulation_mode)
     except sites.BadUrl as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=502, detail="This site did not respond. It may block automated visits; try another site.")
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Could not load the site: {exc}")
     except Exception as exc:
