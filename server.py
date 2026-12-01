@@ -14,7 +14,7 @@ load_dotenv()
 
 from fastapi import FastAPI, BackgroundTasks, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -27,7 +27,7 @@ from agents.agent_free import free_agents
 from agents.agent_registry import LETTERS, registry_agents as registry_workers
 import httpx
 from core import a2a as a2a_proto
-from core import hf, native, registry, sites
+from core import auth, hf, native, registry, sites
 from core.llm import HELP, NoApiKey, _key, complete, has_api_key
 
 app = FastAPI(title="AI Agent Captain & Multi-Agent Orchestrator", version="1.0.0")
@@ -35,7 +35,7 @@ app = FastAPI(title="AI Agent Captain & Multi-Agent Orchestrator", version="1.0.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,  # the login cookie is for this site only
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -47,6 +47,49 @@ async def add_no_cache_headers(request, call_next):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+
+# reachable without signing in: the login page, its stylesheet, and the public A2A agent cards
+_OPEN = {"/login.html", "/styles.css", "/favicon.ico", "/api/login", "/.well-known/agent-card.json"}
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    path = request.url.path
+    card = request.method == "GET" and path.startswith("/a2a/") and path.endswith("/.well-known/agent-card.json")
+    if path in _OPEN or card or auth.valid(request.cookies.get(auth.COOKIE, "")):
+        return await call_next(request)
+    if request.method == "GET" and path in ("/", "/index.html"):
+        return RedirectResponse("/login.html", status_code=303)
+    return JSONResponse({"detail": "Please sign in."}, status_code=401)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+@app.post("/api/login")
+async def login(req: LoginRequest, request: Request):
+    load_dotenv(override=True)
+    who = request.client.host if request.client else "unknown"
+    if not auth.configured():
+        raise HTTPException(status_code=503, detail="Set ADMIN_EMAIL and ADMIN_PASSWORD in the .env file.")
+    if auth.locked(who):
+        raise HTTPException(status_code=429, detail="Too many attempts. Wait 5 minutes and try again.")
+    if not auth.check(who, req.email, req.password):
+        raise HTTPException(status_code=401, detail="Wrong email or password.")
+    response = JSONResponse({"ok": True})
+    https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    response.set_cookie(auth.COOKIE, auth.new_session(), max_age=auth.MAX_AGE, httponly=True, samesite="strict", secure=https)
+    return response
+
+
+@app.post("/api/logout")
+async def logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(auth.COOKIE)
+    return response
+
 
 db = open_database()
 a2a_proto.router.audit_sink = db.log_a2a

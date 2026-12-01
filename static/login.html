@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in · Agent Captain</title>
+  <link rel="stylesheet" href="styles.css?v=22">
+</head>
+<body class="login-body">
+  <main class="card login">
+    <h1>Agent Captain</h1>
+    <p class="muted">Sign in as admin to continue.</p>
+    <form id="login-form">
+      <label for="email">Email</label>
+      <input type="email" id="email" class="field" required autocomplete="username" autofocus>
+      <label for="password">Password</label>
+      <input type="password" id="password" class="field" required autocomplete="current-password">
+      <p class="error small" id="login-error" role="alert" hidden></p>
+      <button type="submit" id="login-btn" class="btn">Sign in</button>
+    </form>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("login-error").hidden = true;
+      $("login-btn").disabled = true;
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+        });
+        if (res.ok) return location.replace("/");
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === "string" ? body.detail : "Could not sign in.");
+      } catch (err) {
+        $("login-error").textContent = err.message;
+        $("login-error").hidden = false;
+        $("login-btn").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

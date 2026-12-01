@@ -618,3 +618,11 @@ dialog p { overflow-wrap: anywhere; }
   .tidio-frame { width: 100%; height: 520px; border-right: 0; border-bottom: 1px solid var(--line); }
   .bots-conv { min-height: 440px; }
 }
+
+/* Login page */
+body.login-body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 100dvh; padding: 20px; }
+.login { width: min(380px, 100%); display: grid; gap: 8px; padding: 28px; }
+.login h1 { font-family: var(--serif); font-weight: 500; }
+.login form { display: grid; gap: 8px; margin-top: 10px; }
+.login .btn { margin-top: 8px; padding: 11px 18px; }
+.login [hidden] { display: none; }

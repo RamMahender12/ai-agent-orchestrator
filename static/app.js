@@ -114,6 +114,10 @@ function liveText(run) {
 
 async function api(path, options) {
   const res = await fetch(path, options);
+  if (res.status === 401) { // signed out or the session expired: leave, and let nothing else run
+    location.replace("login.html");
+    return new Promise(() => {});
+  }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
   return body;
@@ -284,6 +288,10 @@ function newRun() {
   $("task").focus();
 }
 $("new-run").addEventListener("click", newRun);
+$("logout").addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  location.replace("login.html");
+});
 
 async function loadRuns() {
   const runs = await api("/api/runs");
