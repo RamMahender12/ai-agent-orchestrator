@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tidio chat</title>
+</head>
+<body>
+  <!-- Own page, so the floating widget stays inside the Tidio tab's frame. app.js drives it through tidioReady(). -->
+  <script>
+    document.addEventListener("tidioChat-ready", () => parent.tidioReady?.(window.tidioChatApi), { once: true });
+  </script>
+  <script src="//code.tidio.co/5u7ulrmhrha7ybfd9jhkudhio8yxdrlp.js" async></script>
+</body>
+</html>

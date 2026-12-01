@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
   <aside class="sidebar" id="sidebar">
@@ -37,6 +37,12 @@
       <button type="button" role="tab" id="tab-btn-sites" aria-controls="tab-sites" aria-selected="false">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
         Websites</button>
+      <button type="button" role="tab" id="tab-btn-tidio" aria-controls="tab-tidio" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12v9H8l-5 4zM15 9h6v10l-4-3h-6v-2"/></svg>
+        Tidio Chat</button>
+      <button type="button" role="tab" id="tab-btn-hf" aria-controls="tab-hf" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M8 14.5c2.3 2.4 5.7 2.4 8 0"/></svg>
+        Hugging Face</button>
     </nav>
 
     <div class="history">
@@ -137,6 +143,54 @@
       <p class="error small" id="site-error" role="alert" hidden></p>
       <div class="sites" id="sites" aria-live="polite"></div>
     </main>
+
+    <main id="tab-hf" class="panel page" role="tabpanel" aria-labelledby="tab-btn-hf" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Hugging Face chatbots</h1>
+          <p class="muted">Pick a chatbot. Nemotron talks to it, reads each reply and continues the conversation.</p>
+        </div>
+        <select id="hf-bot" class="field" aria-label="Chatbot"></select>
+      </div>
+      <section class="card tidio-side">
+        <form id="hf-form">
+          <label for="hf-goal">What should Nemotron find out?</label>
+          <textarea id="hf-goal" class="field" rows="3" required maxlength="1000" placeholder="Ask how it would design a rate limiter, then challenge its weakest point"></textarea>
+          <div class="tidio-row">
+            <label class="threshold">Max messages <input type="number" id="hf-max" min="1" max="20" value="6"></label>
+            <button type="submit" id="hf-start" class="btn" disabled>Start</button>
+            <button type="button" id="hf-stop" class="btn ghost" hidden>Stop</button>
+          </div>
+        </form>
+        <p class="muted small" id="hf-status" role="status">Loading chatbots…</p>
+        <div class="chat" id="hf-log" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <main id="tab-tidio" class="panel page" role="tabpanel" aria-labelledby="tab-btn-tidio" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Tidio chat</h1>
+          <p class="muted">Nemotron talks to the Tidio chatbot as a visitor, reads each reply and continues the conversation.</p>
+        </div>
+      </div>
+      <div class="tidio-grid">
+        <iframe id="tidio-frame" class="card tidio-frame" title="Tidio chat widget"></iframe>
+        <section class="card tidio-side">
+          <form id="tidio-form">
+            <label for="tidio-goal">What should Nemotron find out?</label>
+            <textarea id="tidio-goal" class="field" rows="3" required maxlength="1000" placeholder="Ask what the business offers, its pricing and how to contact support"></textarea>
+            <div class="tidio-row">
+              <label class="threshold">Max messages <input type="number" id="tidio-max" min="1" max="20" value="6"></label>
+              <button type="submit" id="tidio-start" class="btn" disabled>Start</button>
+              <button type="button" id="tidio-stop" class="btn ghost" hidden>Stop</button>
+            </div>
+          </form>
+          <p class="muted small" id="tidio-status" role="status">Loading the Tidio widget…</p>
+          <div class="chat" id="tidio-log" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
   </div>
 
   <dialog id="confirm" aria-labelledby="confirm-title">
@@ -150,6 +204,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
