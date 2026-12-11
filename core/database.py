@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import uuid
 import json
 from pathlib import Path
 from typing import List, Dict, Any, Optional
@@ -134,6 +135,37 @@ class Database:
                 reviewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
             """)
+
+            # People's reviews of a directory site; kept when the site is re-reviewed
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS site_reviews (
+                id TEXT PRIMARY KEY,
+                url TEXT NOT NULL,
+                author TEXT NOT NULL,
+                rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+                title TEXT NOT NULL,
+                likes TEXT,
+                dislikes TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            """)
+            conn.commit()
+
+    def add_review(self, review: Dict[str, Any]):
+        with self.get_connection() as conn:
+            conn.execute("INSERT INTO site_reviews (id, url, author, rating, title, likes, dislikes) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                         (uuid.uuid4().hex, review["url"], review["author"], review["rating"], review["title"],
+                          review["likes"], review["dislikes"]))
+            conn.commit()
+
+    def get_reviews(self) -> List[Dict[str, Any]]:
+        """All reviews, newest first."""
+        with self.get_connection() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM site_reviews ORDER BY created_at DESC, rowid DESC")]
+
+    def delete_review(self, review_id: str):
+        with self.get_connection() as conn:
+            conn.execute("DELETE FROM site_reviews WHERE id = ?", (review_id,))
             conn.commit()
 
     def save_site(self, site: Dict[str, Any]):
@@ -157,6 +189,7 @@ class Database:
     def delete_site(self, url: str):
         with self.get_connection() as conn:
             conn.execute("DELETE FROM sites WHERE url = ?", (url,))
+            conn.execute("DELETE FROM site_reviews WHERE url = ?", (url,))
             conn.commit()
 
     def register_agent(self, profile: AgentProfile):

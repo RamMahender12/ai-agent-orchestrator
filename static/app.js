@@ -465,23 +465,139 @@ function brief(s) {
     <p class="small"><strong>Cons</strong></p><ul class="cons">${list(s.cons)}</ul>`;
 }
 
+const avg = (s) => (s.reviews.length ? s.reviews.reduce((n, r) => n + r.rating, 0) / s.reviews.length : 0);
+const stars = (n) => `<span class="stars" role="img" aria-label="${n.toFixed(1)} out of 5">${"★".repeat(Math.round(n))}${"☆".repeat(5 - Math.round(n))}</span>`;
+const ratingText = (s) => (s.reviews.length ? `${stars(avg(s))} ${avg(s).toFixed(1)} (${s.reviews.length})` : "No user reviews yet");
+const SORTS = {
+  score: (a, b) => b.score - a.score,
+  rating: (a, b) => avg(b) - avg(a) || b.reviews.length - a.reviews.length,
+  reviews: (a, b) => b.reviews.length - a.reviews.length,
+  newest: (a, b) => String(b.reviewed_at).localeCompare(String(a.reviewed_at)),
+};
+let siteList = [];
+const compared = new Set();
+const openReviews = new Set();
+
+function reviewBlock(s) {
+  const field = (name, text, max, required) => `<label class="small">${text}
+    <${max > 200 ? "textarea" : "input"} class="field" name="${name}" maxlength="${max}"${required ? " required" : ""}>${max > 200 ? "</textarea>" : ""}</label>`;
+  return `
+    ${[5, 4, 3, 2, 1].map((n) => {
+      const count = s.reviews.filter((r) => r.rating === n).length;
+      return `<div class="dist small"><span>${n} ★</span><meter min="0" max="${s.reviews.length || 1}" value="${count}" aria-label="${n} star reviews"></meter><span>${count}</span></div>`;
+    }).join("")}
+    ${s.reviews.map((r) => `
+      <div class="review small">
+        <div>${stars(r.rating)} <strong>${esc(r.title)}</strong>
+          <button type="button" class="link" data-review="${esc(r.id)}">Delete</button></div>
+        <p class="muted">${esc(r.author)} · ${when(r.created_at)}</p>
+        ${r.likes ? `<p><strong>Likes</strong> ${esc(r.likes)}</p>` : ""}
+        ${r.dislikes ? `<p><strong>Dislikes</strong> ${esc(r.dislikes)}</p>` : ""}
+      </div>`).join("")}
+    <form class="review-form" data-url="${esc(s.url)}">
+      <h4>Write a review</h4>
+      <label class="small">Rating
+        <select class="field" name="rating" required><option value="">Choose</option>${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} star${n > 1 ? "s" : ""}</option>`).join("")}</select></label>
+      ${field("author", "Reviewer name", 80, true)}
+      ${field("title", "Headline", 120, true)}
+      ${field("likes", "What do you like?", 1000)}
+      ${field("dislikes", "What do you dislike?", 1000)}
+      <p class="error small" role="alert" hidden></p>
+      <button type="submit" class="btn">Post review</button>
+    </form>`;
+}
+
+function renderSites() {
+  const q = $("site-search").value.trim().toLowerCase();
+  const shown = siteList
+    .filter((s) => `${s.name} ${s.url} ${s.summary} ${s.category}`.toLowerCase().includes(q))
+    .sort(SORTS[$("site-sort").value]);
+  $("sites").innerHTML = shown.length ? shown.map((s) => {
+    const others = siteList.filter((o) => o.category === s.category && o.url !== s.url).sort(SORTS.score).slice(0, 3);
+    return `
+    <article class="site">
+      <header>
+        <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(s.name)}</strong></a>
+        <span class="score ${s.score >= 70 ? "pass" : "fail"}" title="AI score">${s.score}/100</span>
+        <button type="button" class="danger" data-site="${esc(s.url)}" aria-label="Remove ${esc(s.name)}" title="Remove">${TRASH}</button>
+      </header>
+      <p class="small">${ratingText(s)}</p>
+      <p class="muted small">${esc(s.category)} · ${esc(new URL(s.url).hostname)} · reviewed ${when(s.reviewed_at)}</p>
+      <p class="small">${esc(s.summary)}</p>
+      ${s.verdict ? `<p class="small"><strong>Verdict</strong> ${esc(s.verdict)}</p>` : ""}
+      ${others.length ? `<p class="small muted">Alternatives: ${others.map((o) => `${esc(o.name)} (${o.score})`).join(", ")}</p>` : ""}
+      <label class="small"><input type="checkbox" data-compare="${esc(s.url)}"${compared.has(s.url) ? " checked" : ""}> Compare</label>
+      <details><summary>Full brief</summary>${brief(s)}</details>
+      <details data-reviews="${esc(s.url)}"${openReviews.has(s.url) ? " open" : ""}><summary>User reviews (${s.reviews.length})</summary>${reviewBlock(s)}</details>
+    </article>`;
+  }).join("") : `<p class="muted">${siteList.length ? "No site matches that search." : `No sites${$("site-category").value ? " in this category" : ""} yet. Enter a web address above.`}</p>`;
+  $("site-compare").disabled = compared.size < 2;
+}
+
 async function loadSites() {
   const { categories, sites } = await api(`/api/sites?category=${encodeURIComponent($("site-category").value)}`);
   const sel = $("site-category");
   if (sel.options.length === 1) sel.insertAdjacentHTML("beforeend", categories.map((c) => `<option>${esc(c)}</option>`).join(""));
-  $("sites").innerHTML = sites.length ? sites.map((s) => `
-    <article class="site">
-      <header>
-        <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(s.name)}</strong></a>
-        <span class="score ${s.score >= 70 ? "pass" : "fail"}">${s.score}/100</span>
-        <button type="button" class="danger" data-site="${esc(s.url)}" aria-label="Remove ${esc(s.name)}" title="Remove">${TRASH}</button>
-      </header>
-      <p class="muted small">${esc(s.category)} · ${esc(new URL(s.url).hostname)} · reviewed ${when(s.reviewed_at)}</p>
-      <p class="small">${esc(s.summary)}</p>
-      ${s.verdict ? `<p class="small"><strong>Verdict</strong> ${esc(s.verdict)}</p>` : ""}
-      <details><summary>Full brief</summary>${brief(s)}</details>
-    </article>`).join("") : `<p class="muted">No sites${sel.value ? " in this category" : ""} yet. Enter a web address above.</p>`;
+  siteList = sites;
+  for (const url of compared) if (!sites.some((s) => s.url === url)) compared.delete(url);
+  renderSites();
 }
+
+$("site-search").addEventListener("input", renderSites);
+$("site-sort").addEventListener("change", renderSites);
+
+$("sites").addEventListener("change", (e) => {
+  const box = e.target.closest("input[data-compare]");
+  if (!box) return;
+  if (box.checked && compared.size >= 3) box.checked = false; // three columns is what fits
+  else if (box.checked) compared.add(box.dataset.compare);
+  else compared.delete(box.dataset.compare);
+  $("site-compare").disabled = compared.size < 2;
+});
+
+// "toggle" does not bubble, so listen on the way down
+$("sites").addEventListener("toggle", (e) => {
+  const url = e.target.dataset.reviews;
+  if (url) openReviews[e.target.open ? "add" : "delete"](url);
+}, true);
+
+$("sites").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+  try {
+    await api("/api/sites/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, url: form.dataset.url, rating: +data.rating }),
+    });
+    await loadSites();
+  } catch (err) {
+    form.querySelector(".error").textContent = err.message;
+    form.querySelector(".error").hidden = false;
+  }
+});
+
+$("site-compare").addEventListener("click", () => {
+  const picked = siteList.filter((s) => compared.has(s.url));
+  const row = (name, cell) => `<tr><th scope="row">${name}</th>${picked.map((s) => `<td>${cell(s)}</td>`).join("")}</tr>`;
+  const list = (items) => `<ul>${(items || []).map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  $("compare-body").innerHTML = `<table class="small">
+    <thead><tr><th></th>${picked.map((s) => `<th scope="col">${esc(s.name)}</th>`).join("")}</tr></thead>
+    <tbody>
+      ${row("AI score", (s) => `${s.score}/100`)}
+      ${row("User rating", ratingText)}
+      ${(picked[0]?.brief?.breakdown || []).map((c) => row(esc(c.criterion), (s) => {
+        const r = (s.brief?.breakdown || []).find((x) => x.criterion === c.criterion);
+        return r ? `${r.score}/${r.max}` : "-";
+      })).join("")}
+      ${row("Category", (s) => esc(s.category))}
+      ${row("Pricing", (s) => esc(s.brief?.pricing || "Not shown"))}
+      ${row("Pros", (s) => list(s.pros))}
+      ${row("Cons", (s) => list(s.cons))}
+    </tbody></table>`;
+  $("compare").showModal();
+});
 
 $("site-category").addEventListener("change", () => loadSites().catch(() => {}));
 
@@ -508,6 +624,12 @@ $("site-form").addEventListener("submit", async (e) => {
 });
 
 $("sites").addEventListener("click", async (e) => {
+  const review = e.target.closest("button[data-review]");
+  if (review) {
+    if (!(await ask("Delete this review?", "It cannot be brought back."))) return;
+    await api(`/api/sites/reviews/${encodeURIComponent(review.dataset.review)}`, { method: "DELETE" });
+    return loadSites();
+  }
   const del = e.target.closest("button[data-site]");
   if (!del || !(await ask("Remove this site?", del.dataset.site))) return;
   await api(`/api/sites?url=${encodeURIComponent(del.dataset.site)}`, { method: "DELETE" });

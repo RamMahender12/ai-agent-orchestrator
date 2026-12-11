@@ -402,7 +402,7 @@ summary:hover { color: var(--text); }
 .picked button:hover { border-color: var(--bad); }
 
 /* Pages: metrics, sites, registry */
-.page { padding: 28px clamp(16px, 4vw, 44px) 40px; display: grid; gap: 18px; align-content: start; }
+.page { padding: 28px clamp(16px, 4vw, 44px) 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
 .page > * { width: 100%; max-width: 1240px; margin: 0 auto; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-head p { margin-top: 4px; max-width: 680px; }
@@ -441,6 +441,21 @@ summary:hover { color: var(--text); }
 .site .crit { margin: 8px 0; }
 .site .crit > div { display: flex; justify-content: space-between; font-size: 0.85rem; }
 .site .crit meter { width: 100%; height: 8px; }
+.site-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.site-tools input { flex: 1; min-width: 180px; }
+.stars { color: var(--warn); letter-spacing: 1px; }
+.site .dist { display: grid; grid-template-columns: 32px 1fr 24px; gap: 8px; align-items: center; }
+.site .dist meter { width: 100%; height: 8px; }
+.site .review { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+.site .review .link { background: none; border: 0; padding: 0 0 0 8px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.review-form, .review-form label { display: grid; gap: 4px; }
+.review-form { gap: 8px; }
+.review-form .field { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--surface); }
+#compare { width: min(900px, calc(100vw - 32px)); }
+.compare-scroll { overflow: auto; max-height: 65vh; }
+.compare-scroll table { width: 100%; border-collapse: collapse; }
+.compare-scroll th, .compare-scroll td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+.compare-scroll ul { list-style: disc; padding-left: 18px; }
 
 .registry { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.4fr) minmax(0, 2.6fr); gap: 16px; align-items: start; }
 .registry > * { min-width: 0; }

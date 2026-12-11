@@ -378,7 +378,35 @@ async def review_site(req: SiteRequest):
 
 @app.get("/api/sites")
 async def list_sites(category: Optional[str] = None):
-    return {"categories": sites.CATEGORIES, "sites": db.get_sites(category)}
+    reviews: Dict[str, List[Dict[str, Any]]] = {}
+    for r in db.get_reviews():
+        reviews.setdefault(r["url"], []).append(r)
+    return {"categories": sites.CATEGORIES,
+            "sites": [{**s, "reviews": reviews.get(s["url"], [])} for s in db.get_sites(category)]}
+
+
+class ReviewRequest(BaseModel):
+    model_config = {"str_strip_whitespace": True}
+    url: str
+    author: str = Field(min_length=1, max_length=80)
+    rating: int = Field(ge=1, le=5)
+    title: str = Field(min_length=1, max_length=120)
+    likes: str = Field(default="", max_length=1000)
+    dislikes: str = Field(default="", max_length=1000)
+
+
+@app.post("/api/sites/reviews")
+async def add_review(req: ReviewRequest):
+    if not any(s["url"] == req.url for s in db.get_sites()):
+        raise HTTPException(status_code=404, detail="That site is not in the directory")
+    db.add_review(req.model_dump())
+    return {"ok": True}
+
+
+@app.delete("/api/sites/reviews/{review_id}")
+async def delete_review(review_id: str):
+    db.delete_review(review_id)
+    return {"deleted": review_id}
 
 
 @app.delete("/api/sites")

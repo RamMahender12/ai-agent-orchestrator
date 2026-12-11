@@ -1,5 +1,6 @@
 """MongoDB store with the same methods and return shapes as the SQLite Database, so the API and UI don't care which one runs."""
 import json
+import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -50,6 +51,17 @@ class MongoDatabase(Database):
 
     def delete_site(self, url: str):
         self.db.sites.delete_one({"_id": url})
+        self.db.site_reviews.delete_many({"url": url})
+
+    def add_review(self, review: Dict[str, Any]):
+        self.db.site_reviews.insert_one({**review, "_id": uuid.uuid4().hex, "created_at": datetime.utcnow()})
+
+    def get_reviews(self) -> List[Dict[str, Any]]:
+        rows = self.db.site_reviews.find().sort("created_at", DESCENDING)
+        return [{**r, "id": r.pop("_id"), "created_at": _ts(r["created_at"])} for r in rows]
+
+    def delete_review(self, review_id: str):
+        self.db.site_reviews.delete_one({"_id": review_id})
 
     def register_agent(self, profile: AgentProfile):
         letter = profile.name.split(" (")[0]
